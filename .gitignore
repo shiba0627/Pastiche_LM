@@ -1,0 +1,13 @@
+dataset/
+outputs/
+logs/
+*.pdf
+*.txt
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.ckpt
+.venv/
+__pycache__/
+.claude/settings.local.json
