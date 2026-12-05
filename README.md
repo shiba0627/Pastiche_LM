@@ -52,6 +52,20 @@ VRAM が足りないとき（OOM、または 1ステップが極端に遅いと�
 3. `unsloth` を使う
 4. より小さいモデルに切り替える
 
+## 生成と評価
+
+```bash
+uv run python -m pastiche_lm.generate --adapter outputs/full/best --prompt-file my_story.txt   # 続きを生成（ストリーミング表示）
+uv run python -m pastiche_lm.generate --no-adapter --prompt-file my_story.txt                 # ベースモデルだけで生成（比較用）
+uv run python -m pastiche_lm.evaluate scenes          # val の話から評価用の場面を切り出す
+uv run python -m pastiche_lm.evaluate all --name full # perplexity・生成の比較・丸暗記の検査
+```
+
+- 生成の設定（temperature 0.8、top_p 0.9 など）は [configs/generate.yaml](configs/generate.yaml) にあり、引数で上書きできる。`--num-samples N` で複数の候補、`--out` でファイルに保存。
+- 入力の半角英数字は全角にそろえる（学習データの表記に合わせるため。設定で切り替えられる）。
+- 評価の結果は `outputs/eval/<name>/` に出る。`perplexity.md` と `memorization.json` は数値だけ。`compare_own.md`（自作冒頭）と `compare_scene.md`（作中の場面）には生成文が入るので、Git に入れない。
+- 自作の冒頭は `prompts_own/*.txt`（1ファイル = 1つの入力）。
+
 ## 進み具合
 
 | フェーズ | 状態 |
@@ -62,4 +76,6 @@ VRAM が足りないとき（OOM、または 1ステップが極端に遅いと�
 | 1b. 整形・話ごとの分割 | 済（285話、目視確認で承認） |
 | 2. データセット | 済（train 265話・1,804チャンク、val 20話・140チャンク、トークナイザの往復検査で差分なし） |
 | 3. スモーク学習 | 済（30ステップで val loss 2.776 → 2.623、再開を確認。VRAM 割り当て 9.23 GiB、1ステップ約41秒） |
-| 4 以降 | 未着手 |
+| 本学習 | 済（226ステップ、163分。全 val の perplexity 15.83 → 12.25） |
+| 4. 生成と評価 | 済（場面の perplexity 14.31 → 11.98、50 文字以上の丸暗記なし。目視：文体は再現できているが、設定は破綻している） |
+| 5 以降 | 未着手 |

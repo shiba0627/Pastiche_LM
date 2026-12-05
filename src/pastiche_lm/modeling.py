@@ -31,6 +31,29 @@ def load_tokenizer(model_cfg: dict[str, Any]):
     )
 
 
+def load_for_inference(cfg: dict[str, Any], adapter: str | None = None):
+    """生成・評価用に、トークナイザと 4bit のモデルを読み込む。adapter があれば LoRA を付ける。
+
+    ベースとの比較は、同じモデルのまま base_mode() で LoRA を一時的に外して行う。
+    モデルを2回読み込むより速く、VRAM も1つ分で済む。
+    """
+    tok = load_tokenizer(cfg["model"])
+    model = load_quantized_model(cfg["model"], cfg["quantization"])
+    if adapter:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, adapter)
+    model.eval()
+    return tok, model
+
+
+def base_mode(model):
+    """with base_mode(model): の中では、LoRA を外したベースモデルとして動く。LoRA がなければ何もしない。"""
+    from contextlib import nullcontext
+
+    return model.disable_adapter() if hasattr(model, "disable_adapter") else nullcontext()
+
+
 def load_quantized_model(model_cfg: dict[str, Any], quant_cfg: dict[str, Any]):
     """ベースモデルを 4bit で GPU に読み込む。
 

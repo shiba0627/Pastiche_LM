@@ -29,17 +29,12 @@ import statistics
 import time
 from pathlib import Path
 
+from pastiche_lm import cuda_env
 from pastiche_lm.config import CONFIG_DIR, load_config, resolve_path
 
-# PyTorch のメモリ確保の設定は、torch を import する前に環境変数で決める必要がある。
+# torch を import する前に、GPU のメモリ確保の設定（expandable_segments）を環境変数に入れる。
 # このファイルでは torch を関数の中で import しているので、ここで設定すれば間に合う。
-# expandable_segments：確保したメモリの塊を伸ばして使い回し、断片化（空いているのに使えない隙間）を減らす。
-# 語彙が約20万あるため出力の計算で大きな一時領域が確保と解放を繰り返し、予約メモリが割り当ての
-# 1.5倍以上（14.46 / 9.24 GiB）に膨らんで、GPU の物理メモリ 12GB を超えていた。
-# 外から同じ環境変数を指定した場合は、そちらを優先する。
-_ALLOC_CONF = load_config("train_qlora")["training"].get("cuda_alloc_conf")
-if _ALLOC_CONF:
-    os.environ.setdefault("PYTORCH_ALLOC_CONF", _ALLOC_CONF)
+cuda_env.setup()
 
 GIB = 1024**3
 

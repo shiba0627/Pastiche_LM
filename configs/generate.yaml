@@ -1,0 +1,39 @@
+# 生成と評価の設定（フェーズ4、SPEC 7〜8）。モデルと量子化の設定は train_qlora.yaml のものを使う。
+
+generation:
+  # SPEC 7.2 の初期値。コマンドの引数で上書きできる。
+  temperature: 0.8
+  top_p: 0.9
+  # 同じ言い回しの繰り返しを抑える。1.0 で無効。
+  repetition_penalty: 1.1
+  max_new_tokens: 800
+  num_samples: 1
+  # 候補 i の乱数の種は seed + i。ベースと LoRA を同じ種で比べられるようにする。
+  seed: 42
+  # 入力が長いときは、末尾からこのトークン数だけを使う（BOS を含む）。学習のチャンクの長さに合わせる。
+  max_context_tokens: 1024
+  # 入力の半角英数字を全角にする。学習データの英数字はすべて全角なので、入力の表記を揃える。
+  prompt_fullwidth_alnum: true
+
+evaluation:
+  # 評価するアダプタ（--adapter で上書きできる）。
+  adapter: outputs/full/best
+  # 結果の出力先。outputs/eval/<name>/ に置く（gitignore）。
+  output_dir: outputs/eval
+  # (A) 作業者が書いた冒頭（1ファイル = 1つの入力）。
+  prompts_dir: prompts_own
+  # (B) val の話から切り出す評価用の場面（SPEC 8.3）。
+  scene_output: dataset/eval_scene/scenes.jsonl
+  # 各話のトークン数に対する切る位置の割合。1話から2か所取る。
+  scene_cuts: [0.4, 0.7]
+  # 切る位置の前を入力、後を正解にする。どちらも行の頭で区切る。
+  scene_prompt_tokens: 768
+  scene_answer_tokens: 384
+  # 生成を読み比べる場面の数（全体から均等に選ぶ）。perplexity はすべての場面で計算する。
+  scene_generate_count: 10
+  scene_max_new_tokens: 384
+  # 丸暗記の検査（SPEC 8.2）：生成文と学習データ（train の話）の、この文字数以上の完全一致を探す。
+  memorization_min_chars: 50
+  # 一致した文字の割合がこれ以上、または一致の長さがこれ以上なら、過学習の兆候として警告する。
+  memorization_warn_ratio: 0.05
+  memorization_warn_chars: 200
