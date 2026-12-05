@@ -39,7 +39,44 @@ training:
   epochs: 2
   optimizer: paged_adamw_8bit
   gradient_checkpointing: true
+  # 量子化モデルを学習できる状態にする方法。
+  # peft：prepare_model_for_kbit_training（量子化されていない層を fp32 にする。VRAM を多く使う）。
+  # manual：bf16 のまま、gradient checkpointing と入力の勾配だけを手で有効にする。
+  # スモークテストで peft は VRAM 割り当てが 13.95GiB になり、12GB から溢れたため manual を試す。
+  kbit_prepare: manual
+  # PyTorch の GPU メモリ確保の設定（環境変数 PYTORCH_ALLOC_CONF に入れる。train.py の先頭で設定）。
+  # 空にすると既定の動作。
+  cuda_alloc_conf: "expandable_segments:True"
   seed: 42
+  max_grad_norm: 1.0
+  # 1ステップ（= 16チャンク）ごとに loss と速度・メモリを記録する。
+  logging_steps: 1
+  # 学習中の評価は、val から均等に選んだ固定のチャンク（eval_subset_size 個）で行う。
+  # 全 val（140チャンク）の評価は時間がかかるので、学習の最後に1回だけ行う。
+  eval_subset_size: 40
+  eval_steps: 20
+  # チェックポイント（LoRA の重み + オプティマイザの状態。途中から再開するため）を保存する間隔。
+  # eval_steps の倍数にする（val loss が最良のチェックポイントを残すため）。
+  save_steps: 20
+  save_total_limit: 3
+  # VRAM 割り当てのピークがこれを超えたら学習を止める（GPU の物理メモリ 12GB を超えると、
+  # 共有 GPU メモリに溢れて1ステップが何倍も遅くなるため）。
+  abort_vram_gib: 11.5
+  # 出力先（gitignore）。outputs/<run-name>/ に、チェックポイント、best/（最良のアダプタ）、
+  # tb/（TensorBoard）、metrics.json、train.log を置く。
+  output_root: outputs
+
+# スモークテスト（--smoke）で上書きする値。本学習の前に、少ないステップで
+# loss が下がること、保存と再開ができること、速度とメモリを確かめる（SPEC 6.5）。
+smoke:
+  max_steps: 30
+  eval_steps: 10
+  save_steps: 10
+  # 再開の確認で、このステップのチェックポイントから再開し、最後まで走らせて元の run と比べる。
+  resume_check_from: 20
+  # 再開した run の各ステップの loss が、元の run とこれ以上ずれたら失敗とする。
+  # gradient checkpointing と bitsandbytes の計算は完全には同じ結果にならないため、少しの差は許す。
+  resume_loss_tolerance: 0.05
 
 # check_env.py（フェーズ0の動作確認）で使う値。
 check_env:

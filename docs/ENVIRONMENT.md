@@ -44,6 +44,24 @@ uv run python -m pastiche_lm.check_env      # CUDA、4bit 読み込み、1文生
 - Hub カーネルは使われていない。`~/.cache/huggingface/hub/` に `kernels--kernels-community--*` が残っているが、更新日時は設定でオフにする前の実行のもので、今回の実行では取得されていない。
 - 学習時は、ここに LoRA の重み、オプティマイザの状態、活性化（gradient checkpointing あり）が加わる。VRAM の残り（約 4GB）に収まるかは学習のスモークテストで確かめる。
 
+## 学習時の実測値（スモークテスト、2026-12-06）
+
+条件：max_seq_len 1024、バッチ 1 × 勾配累積 16、LoRA r 16（全線形層、4,194万パラメータ）、bf16、
+paged_adamw_8bit、gradient checkpointing あり。
+
+| 設定 | VRAM 割り当て | VRAM 予約 | nvidia-smi ピーク | 1ステップ |
+|---|---|---|---|---|
+| `prepare_model_for_kbit_training` を使う | 13.95 GiB | — | 12GB を超えて共有メモリに溢れた | 240秒以上 |
+| 手動で gradient checkpointing（`kbit_prepare: manual`） | 9.24 GiB | 14.46 GiB | 12,007 MiB | 43.4秒 |
+| 上 + `PYTORCH_ALLOC_CONF=expandable_segments:True`（採用） | 9.23 GiB | 10.13 GiB | 11,454 MiB | 41.2秒（370 トークン/秒） |
+
+- `prepare_model_for_kbit_training` は、量子化されていない層（埋め込み・出力層・正規化層）を fp32 に変える。このモデルは語彙が約20万あるため、これだけで 12GB に収まらなくなる。そのため、bf16 のまま gradient checkpointing と入力の勾配だけを手で有効にしている。
+- `expandable_segments` は、メモリの断片化を減らして、予約量を割り当て量に近づける。`train.py` の先頭（torch の import より前）で設定している。
+- 学習中のメインメモリは、プロセスで約 2.0 GiB。モデルの読み込み中のピーク（17.3 GiB）が最大。
+- 1回の評価（40チャンク）は約34秒、全 val（140チャンク）は約116秒かかる。
+- 本学習（226ステップ）は、評価を含めて約2時間45分の見込み。
+- Windows の表示などで、学習前から VRAM を約 0.8 GiB 使っている。学習中はブラウザなど GPU を使うアプリを閉じる。
+
 ## メモリについて
 WSL が使えるメモリは、既定では PC のメモリ（32GB）の半分（約15GB）になる。重みのファイルを1つずつ読みながら量子化しても、上の実測では読み込み中に RAM が 17.2 GiB まで増えるので、既定の上限では足りない。
 

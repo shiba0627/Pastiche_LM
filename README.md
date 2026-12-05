@@ -35,6 +35,23 @@ uv run python -m pastiche_lm.build_dataset              # チャンク分割 →
 - train/val は話の単位で分ける（val は全体の約7%を均等な間隔で選び、番号を設定に固定）。
 - チャンクは最大 1024 トークン（BOS/EOS を含む）、重なり 128 トークン以内、行の頭で切り、話をまたがない。話の最後のチャンクに EOS を付ける。
 
+## 学習
+
+```bash
+uv run python -m pastiche_lm.train --smoke --run-name smoke              # スモークテスト（30ステップ）
+uv run python -m pastiche_lm.train --smoke --resume-check outputs/smoke  # 途中から再開できるかの確認
+uv run python -m pastiche_lm.train --run-name full                       # 本学習（226ステップ、約2時間45分）
+uv run python -m pastiche_lm.train --run-name full --resume-from outputs/full/checkpoint-N   # 中断後の再開
+```
+
+出力は `outputs/<run-name>/`（Git に入らない）。最良のアダプタは `best/`、記録は `metrics.json` と `tb/`（TensorBoard）。学習中は、ブラウザなど GPU を使うアプリを閉じておく（VRAM の余裕が約0.5GiBしかない）。
+
+VRAM が足りないとき（OOM、または 1ステップが極端に遅いとき）は、次の順に設定を見直す（SPEC 6.3）：
+1. `configs/train_qlora.yaml` の `training.max_seq_len` を下げる（512 など。下げたらフェーズ2をやり直す）
+2. `lora.r` を下げる
+3. `unsloth` を使う
+4. より小さいモデルに切り替える
+
 ## 進み具合
 
 | フェーズ | 状態 |
@@ -44,5 +61,5 @@ uv run python -m pastiche_lm.build_dataset              # チャンク分割 →
 | 1a. PDF 再抽出 | 済（1文字行の割合 0.06%、目視確認で承認） |
 | 1b. 整形・話ごとの分割 | 済（285話、目視確認で承認） |
 | 2. データセット | 済（train 265話・1,804チャンク、val 20話・140チャンク、トークナイザの往復検査で差分なし） |
-| 3. スモーク学習 | 未着手 |
+| 3. スモーク学習 | 済（30ステップで val loss 2.776 → 2.623、再開を確認。VRAM 割り当て 9.23 GiB、1ステップ約41秒） |
 | 4 以降 | 未着手 |
