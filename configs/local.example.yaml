@@ -1,0 +1,10 @@
+# configs/local.yaml のひな形。コピーして local.yaml を作り、実際の値を書く。
+#   cp configs/local.example.yaml configs/local.yaml
+# local.yaml は .gitignore で Git から外してある。作品名・作品コード・作者名・
+# データのパスは local.yaml にだけ書き、このひな形や他の公開ファイルには書かない（SPEC 1.4）。
+
+work:
+  title: "作品名"
+  author: "作者名"
+  source: "入手元（例：Web小説サイト版 PDF）"
+  pdf: dataset/pdf/WORK_CODE.pdf

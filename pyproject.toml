@@ -1,9 +1,39 @@
 [project]
-name = "naro-model"
+name = "pastiche-lm"
 version = "0.1.0"
-description = "Add your description here"
+description = "日本語ベースLLMを QLoRA で追加学習し、小説の続きを同じ文体で書かせるローカル専用ツール"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.12"
 dependencies = [
     "pymupdf>=1.28.0",
+    "pyyaml",
+    "torch",
+    "transformers",
+    "peft",
+    "bitsandbytes",
+    "trl",
+    "datasets",
+    "accelerate",
+    "tensorboard",
+    "psutil",
 ]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+# torch は PyPI 版ではなく、PyTorch 公式の CUDA 版 wheel を使う。
+# RTX 3060 (Ampere) と WSL の NVIDIA ドライバ (CUDA 13.x 対応) で動く cu128 系を選ぶ。
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu128" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -11,3 +11,10 @@ logs/
 .venv/
 __pycache__/
 .claude/settings.local.json
+configs/local.yaml
+.pytest_cache/
+# Windows からコピーしたファイルに付くダウンロード元の印（SPEC.md:Zone.Identifier など）
+*Zone.Identifier
+# 作業者が書いた評価用の冒頭（自作文）はコミットしてよい（SPEC 4章）。*.txt の除外を解除する。
+!prompts_own/
+!prompts_own/**/*.txt

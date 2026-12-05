@@ -1,5 +1,5 @@
 def main():
-    print("Hello from naro-model!")
+    print("Hello from Pastiche_LM!")
 
 
 if __name__ == "__main__":

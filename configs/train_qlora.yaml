@@ -1,0 +1,48 @@
+# QLoRA 学習設定（SPEC 6.2 の初期値）。
+# モデルはここで差し替える。コードにはモデル名を書かない（SPEC 3.2）。
+
+model:
+  # 指示調整済みではなくベースモデルを使う。続き生成は次トークン予測そのものなので、
+  # チャット形式に合わせて調整されていない方が素直に学習できる（SPEC 3.1）。
+  name: llm-jp/llm-jp-4-8b-base
+  # リビジョンを固定する。トークナイザが独自コード（trust_remote_code）を使うため、
+  # 確認済みのコードから黙って変わらないようにする。
+  revision: eb7a6efc0e28d180ad1efb26a399f340042f51eb
+  # LLM-jp-4 のトークナイザは LlamaTokenizerFast を拡張した独自クラス。
+  # 中身（llmjp4_tokenizer.py / llmjp4_harmony.py）は危ない処理がないことを確認済み。
+  trust_remote_code: true
+  # transformers 5.x は、指定しないと Hugging Face Hub から高速化カーネル（liger-kernels など）を
+  # 自動でダウンロードして差し込む。これは実行時に C コンパイラで Triton コードをビルドするので、
+  # コンパイラのない環境では生成の途中で落ちる。また、確認していない外部コードが実行される。
+  # 動作を予測できるようにするため、既定ではオフにする。
+  use_hub_kernels: false
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: bfloat16
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+training:
+  max_seq_len: 1024
+  per_device_batch_size: 1
+  gradient_accumulation_steps: 16
+  learning_rate: 2.0e-4
+  lr_scheduler: cosine
+  warmup_ratio: 0.03
+  epochs: 2
+  optimizer: paged_adamw_8bit
+  gradient_checkpointing: true
+  seed: 42
+
+# check_env.py（フェーズ0の動作確認）で使う値。
+check_env:
+  # 作業者・実装者が書いた短い文（作品の本文ではない）。
+  prompt: "雨が上がった夕方、少年は古い駅のホームで、来るはずのない列車を待っていた。"
+  max_new_tokens: 60
